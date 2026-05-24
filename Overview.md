@@ -150,54 +150,316 @@ The main actuator is the servo motor connected to the receiver/servo node. The r
 | Unknown | `U` | 180° | Reject / Neutral |
 
 ---
+## 6. Zephyr RTOS Advanced Libraries and Kernel Features Used
 
-## 6. Wireless Communication Design
+The XIAO BLE nRF52840 nodes in this project run Zephyr RTOS. Zephyr is used for Bluetooth communication, serial command handling, real-time actuator control, debugging and reliability protection.
 
-The system uses two wireless communication methods:
+This project does not use `nano-pb`, file systems or memory paging because the transmitted command payload is very small. The final colour decision is represented by a single command character: `R`, `G`, `B` or `U`. Therefore, using complex message serialisation or advanced memory management would add unnecessary overhead. Instead, the project uses Zephyr features that are more suitable for lightweight embedded communication and real-time control.
 
-1. **Wi-Fi / HTTP** between the ESP32-CAM and PC.
-2. **BLE advertising** between the XIAO BLE transmitter and the receiver/servo node.
+---
 
-The current implementation **does not use Bluetooth LE GATT**. Instead, the XIAO BLE transmitter broadcasts colour commands using BLE manufacturer data. This design is lightweight and suitable for short command messages.
+### 6.1 Zephyr Features Summary
 
-The PC sends commands to the XIAO BLE transmitter through USB serial:
+| Zephyr Feature | Type | Use in This Project |
+|---|---|---|
+| Zephyr Bluetooth Host Stack | Advanced communication library | Initialises Bluetooth and supports BLE advertising communication. |
+| BLE Advertising API | Bluetooth communication feature | Broadcasts compact colour commands using BLE manufacturer data. |
+| BLE Manufacturer Data | BLE payload mechanism | Encodes manufacturer ID, project ID, command type, colour command and sequence number. |
+| Zephyr Shell Subsystem | System library | Receives serial shell commands from the PC, such as `color r`, `color g`, `color b` and `color u`. |
+| Zephyr Logging Subsystem | Debugging library | Prints Bluetooth status, published colour command, sequence number and watchdog status. |
+| Zephyr Atomic API | Kernel synchronisation feature | Safely manages shared state flags such as Bluetooth ready state, advertising running state and watchdog ready state. |
+| Zephyr Watchdog Driver | Reliability driver | Provides a hardware watchdog mechanism to reset the node if the firmware becomes unresponsive. |
+| Zephyr Kernel Thread | Advanced kernel feature | Runs a dedicated watchdog feed thread independently from the main Bluetooth and shell logic. |
+| `k_msleep()` | Kernel timing API | Suspends the watchdog feed thread between feed operations without busy-waiting. |
+| Zephyr PWM Driver | Hardware driver API | Used on the receiver/servo node to generate PWM signals for servo motor angle control. |
+| Zephyr GPIO Driver | Hardware driver API | Used for status LEDs and debugging. |
+| DeviceTree / Overlay Configuration | Hardware abstraction feature | Configures board-specific PWM and GPIO pins for the XIAO BLE nRF52840. |
+| Zephyr Byteorder Utilities | System utility library | Packs manufacturer ID and project ID into the BLE advertising payload in little-endian format. |
 
-| PC Serial Command | Meaning |
+---
+
+### 6.2 Zephyr Bluetooth Advertising and Manufacturer Data
+
+The XIAO BLE transmitter uses Zephyr Bluetooth APIs to broadcast colour commands using BLE advertising manufacturer data.
+
+The transmitter does not use Bluetooth LE GATT in the current implementation. BLE advertising is sufficient because the receiver only needs to receive a short colour command and does not require a persistent connection.
+
+The BLE manufacturer data payload contains:
+
+| Byte Field | Meaning |
 |---|---|
-| `color r` | Red object |
-| `color g` | Green object |
-| `color b` | Blue object |
-| `color u` | Unknown / reject |
+| `[0..1]` | Manufacturer ID, little endian |
+| `[2..5]` | Final project ID, little endian |
+| `[6]` | Command type, where `0xC1` means colour command |
+| `[7]` | Colour command: `R`, `G`, `B` or `U` |
+| `[8]` | Sequence number |
 
-The XIAO BLE transmitter converts the serial command into BLE manufacturer data:
+The colour command mapping is:
 
-| BLE Payload Field | Meaning |
+| Command | Meaning |
 |---|---|
-| Manufacturer ID | Identifies project packet type |
-| Project ID | Identifies Yellow-Titan packets |
-| Command Type | Colour command type |
-| Command Argument | `R`, `G`, `B`, or `U` |
-| Sequence Number | Increments when command changes |
+| `R` | Red object |
+| `G` | Green object |
+| `B` | Blue object |
+| `U` | Unknown / reject |
 
-### Message Protocol Diagram
+The sequence number is incremented whenever a colour command is published. This helps the receiver distinguish a new command from repeated advertising packets.
 
-```mermaid
-sequenceDiagram
-    participant CAM as ESP32-CAM
-    participant PC as PC Base Station
-    participant TX as XIAO BLE TX
-    participant RX as XIAO BLE RX / Servo Node
-    participant SERVO as Servo Motor
+The advertising design is lightweight and suitable for this project because the transmitted message is small, low-latency and does not require a continuous BLE connection.
 
-    CAM->>PC: HTTP GET /capture JPEG frame
-    PC->>PC: OpenCV HSV colour detection
-    PC->>PC: Kalman Filter smoothing
-    PC->>PC: 15% threshold decision
-    PC->>TX: USB serial command: color r/g/b/u
-    TX->>RX: BLE advertising manufacturer data: R/G/B/U
-    RX->>SERVO: PWM servo angle command
-    PC->>PC: Dashboard update and event logging
+---
+
+### 6.3 Zephyr Shell Subsystem
+
+The Zephyr Shell subsystem is used on the XIAO BLE transmitter node to receive serial commands from the PC.
+
+After the PC detects the object colour, the Python colour detection program converts the decision into a shell command:
+
+| PC Decision | Serial Shell Command |
+|---|---|
+| Red | `color r` |
+| Green | `color g` |
+| Blue | `color b` |
+| Unknown | `color u` |
+
+The transmitter firmware registers shell commands such as:
+
+```c
+SHELL_CMD_REGISTER(color, NULL, "Publish color command: color r|g|b|u", cmd_color);
+SHELL_CMD_REGISTER(adv, NULL, "Advertising control: adv s|p", cmd_adv);
 ```
+
+The `color` command updates the BLE manufacturer data payload.  
+The `adv` command is used for manual debugging and can start or stop BLE advertising.
+
+Example manual test:
+
+```text
+uart:~$ color R
+color=R
+[00:35:23.430,114] <inf> color_tx: Published color=R seq=119
+```
+
+In this output:
+
+| Output | Meaning |
+|---|---|
+| `uart:~$ color R` | User input in Zephyr shell |
+| `color=R` | Shell response printed by `shell_print()` |
+| `<inf> color_tx: Published color=R seq=119` | Zephyr log message showing that the BLE payload was updated |
+
+During full system integration, the same serial port is opened by the Python program. Therefore, the serial monitor cannot be opened at the same time. Manual shell testing is performed after stopping the Python program.
+
+---
+
+### 6.4 Zephyr Logging Subsystem
+
+The Zephyr Logging subsystem is used to print internal system status, warning and error messages.
+
+Examples include:
+
+```text
+Published color=R seq=119
+Watchdog started: timeout=4000ms feed_interval=1000ms
+Advertising update failed, restarting advertising
+Bluetooth init failed
+```
+
+Logging is different from `shell_print()`.
+
+| Output Method | Purpose |
+|---|---|
+| `shell_print()` | Responds to a user command in the Zephyr shell |
+| `LOG_INF()` | Prints normal system-level information |
+| `LOG_WRN()` | Prints warning messages |
+| `LOG_ERR()` | Prints error messages |
+
+The logging subsystem is useful for debugging because it provides timestamps, log levels and module names.
+
+Example:
+
+```text
+[00:35:23.430,114] <inf> color_tx: Published color=R seq=119
+```
+
+This means that at approximately 35 minutes and 23.430 seconds after system startup, the `color_tx` module printed an information-level log showing that colour `R` was published with sequence number 119.
+
+---
+
+### 6.5 Zephyr Atomic API
+
+The Zephyr Atomic API is used to manage shared state flags safely.
+
+In the XIAO BLE transmitter firmware, atomic variables are used for:
+
+| Atomic Variable | Meaning |
+|---|---|
+| `bt_ready` | Indicates whether Bluetooth has been initialised successfully |
+| `adv_running` | Indicates whether BLE advertising is currently running |
+| `watchdog_ready` | Indicates whether the watchdog has been configured successfully |
+
+Example usage:
+
+```c
+static atomic_t bt_ready = ATOMIC_INIT(0);
+static atomic_t adv_running = ATOMIC_INIT(0);
+static atomic_t watchdog_ready = ATOMIC_INIT(0);
+
+atomic_set(&bt_ready, 1);
+
+if (atomic_get(&adv_running)) {
+    return 0;
+}
+```
+
+The `&` symbol passes the address of the atomic variable to the Zephyr atomic function. The program is not checking the address itself; it gives the function access to the variable so that the value can be read or updated safely.
+
+The Atomic API is used because these state variables may be accessed by different execution contexts, including:
+
+- the `main()` function;
+- shell command handlers;
+- BLE advertising control functions;
+- the watchdog feed thread.
+
+Using `atomic_set()` and `atomic_get()` is safer than using normal integer variables for shared state management.
+
+---
+
+### 6.6 Zephyr Watchdog Driver
+
+The Zephyr Watchdog Driver is used as a reliability feature on the XIAO BLE transmitter node.
+
+The watchdog is configured with:
+
+| Parameter | Value | Meaning |
+|---|---:|---|
+| `WDT_TIMEOUT_MS` | 4000 ms | If the watchdog is not fed within 4 seconds, the system can reset. |
+| `WDT_FEED_INTERVAL_MS` | 1000 ms | The watchdog feed thread feeds the watchdog every 1 second. |
+| `WDT_FLAG_RESET_SOC` | Enabled | If the watchdog times out, the whole SoC is reset. |
+
+The watchdog setup process is:
+
+1. Check whether the watchdog device exists in Zephyr DeviceTree.
+2. Check whether the watchdog device is ready.
+3. Install a watchdog timeout configuration.
+4. Start the watchdog.
+5. Set `watchdog_ready` to 1 if setup succeeds.
+
+Example watchdog configuration:
+
+```c
+struct wdt_timeout_cfg wdt_config = {
+    .window = {
+        .min = 0U,
+        .max = WDT_TIMEOUT_MS,
+    },
+    .callback = NULL,
+    .flags = WDT_FLAG_RESET_SOC,
+};
+
+wdt_channel_id = wdt_install_timeout(wdt, &wdt_config);
+ret = wdt_setup(wdt, WDT_OPT_PAUSE_HALTED_BY_DBG);
+```
+
+The purpose of the watchdog is to improve robustness during long demonstrations. If the firmware becomes unresponsive and the watchdog is no longer fed, the nRF52840 can reset automatically instead of remaining permanently blocked.
+
+This helps satisfy the project reliability requirement because the embedded transmitter node has a self-recovery mechanism.
+
+A limitation is that the current watchdog feed thread feeds the watchdog as long as the thread is running. This protects against system-level hangs, but it may not detect all application-level failures. A possible future improvement is to feed the watchdog only when critical health checks pass, such as Bluetooth being ready and BLE advertising running correctly.
+
+---
+
+### 6.7 Zephyr Kernel Thread
+
+A dedicated Zephyr kernel thread is used to feed the watchdog periodically.
+
+Example:
+
+```c
+K_THREAD_DEFINE(watchdog_thread_id, 1024, watchdog_feed_thread,
+    NULL, NULL, NULL, 7, 0, 0);
+```
+
+This creates a separate thread called `watchdog_thread_id`.
+
+| Parameter | Meaning |
+|---|---|
+| `watchdog_thread_id` | Thread identifier |
+| `1024` | Stack size in bytes |
+| `watchdog_feed_thread` | Function executed by the thread |
+| `NULL, NULL, NULL` | Thread arguments |
+| `7` | Thread priority |
+| `0` | Thread options |
+| `0` | Start delay, meaning the thread starts immediately |
+
+This demonstrates the use of Zephyr RTOS threading rather than a simple single-loop bare-metal program.
+
+The watchdog feed thread runs independently from the Bluetooth advertising and shell command logic. This improves the structure of the firmware because reliability monitoring is separated from command handling.
+
+---
+
+### 6.8 `k_msleep()`
+
+The `k_msleep()` function is a Zephyr kernel timing API.
+
+It is used in the watchdog feed thread to sleep between watchdog feed operations:
+
+```c
+while (true) {
+    if (atomic_get(&watchdog_ready) && wdt_channel_id >= 0) {
+        wdt_feed(wdt, wdt_channel_id);
+    }
+
+    k_msleep(WDT_FEED_INTERVAL_MS);
+}
+```
+
+In this project:
+
+```text
+k_msleep(1000)
+```
+
+means the watchdog feed thread sleeps for 1 second after each feed operation.
+
+This is different from a busy-wait delay. While the watchdog thread is sleeping, the Zephyr scheduler can run other tasks, such as Bluetooth processing, shell command handling and logging. Therefore, `k_msleep()` is more suitable for RTOS-based firmware than a blocking busy-wait loop.
+
+---
+
+### 6.9 Zephyr PWM Driver and DeviceTree Overlay
+
+The receiver/servo node uses the Zephyr PWM driver to generate servo control signals.
+
+The servo motor is controlled by PWM pulses. Different pulse widths correspond to different servo angles. The receiver node maps the received colour command to a calibrated servo position.
+
+Example mapping:
+
+| Command | Servo Action |
+|---|---|
+| `R` | Move to red bin position |
+| `G` | Move to green bin position |
+| `B` | Move to blue bin position |
+| `U` | Move to neutral or reject position |
+
+The DeviceTree overlay is used to configure the board-specific PWM pin and other hardware resources. This allows the servo control firmware to use Zephyr hardware abstraction instead of hard-coding all hardware configuration directly in application code.
+
+---
+
+### 6.10 Why These Features Are Suitable for This Project
+
+The project uses a lightweight command protocol. The camera and OpenCV pipeline run on the PC, while the XIAO BLE nodes only need to transmit and receive a short colour command.
+
+Therefore:
+
+- BLE advertising manufacturer data is sufficient for broadcasting `R`, `G`, `B` and `U`.
+- The Zephyr Shell subsystem is suitable for receiving PC serial commands during integration and debugging.
+- The Logging subsystem provides clear runtime evidence during testing.
+- The Atomic API provides safer shared state management.
+- The Watchdog Driver improves reliability during long demonstrations.
+- The Kernel Thread and `k_msleep()` demonstrate RTOS-based periodic task design.
+- The PWM driver and DeviceTree overlay support servo control in a structured Zephyr way.
+
+Overall, these Zephyr RTOS features make the embedded firmware more structured, reliable and suitable for real-time communication and actuator control than a simple bare-metal polling implementation.
 
 ---
 
