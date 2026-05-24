@@ -595,7 +595,7 @@ The project does not use Bluetooth LE GATT in the current implementation because
 
 ## 12. Team Member Roles
 
-### Yuehe Hao
+Yuehe Hao
 
 Responsible for:
 
@@ -604,7 +604,7 @@ Responsible for:
 - BLE communication test between PC and XIAO BLE
 - Integration between ESP32-CAM image input, PC recognition and XIAO BLE transmitter
 
-### Ruiman Sun
+Ruiman Sun
 
 Responsible for:
 
