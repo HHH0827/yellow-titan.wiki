@@ -658,43 +658,7 @@ Additional reliability features include serial command validation, unknown-colou
 
 ---
 
-##  16. Zephyr RTOS Advanced Libraries and Kernel Features Used
-
-The XIAO BLE nRF52840 board runs Zephyr RTOS. In this project, Zephyr is used mainly for Bluetooth communication, serial command handling and actuator control. We did not use `nano-pb` or memory paging because the command payload is very small and does not require structured protobuf encoding or advanced memory management. Instead, the project uses Zephyr features that are more suitable for lightweight embedded control.
-
-| Zephyr Library / Feature | Type | Use in This Project |
-|---|---|---|
-| Zephyr Bluetooth Host Stack | Advanced communication library | Used to initialise Bluetooth and broadcast colour commands using BLE advertising. |
-| BLE Advertising API | Bluetooth communication feature | Used by the XIAO BLE transmitter to broadcast `R`, `G`, `B` or `U` commands. |
-| BLE Manufacturer Data | BLE payload mechanism | Used to encode project ID, command type, colour command and sequence number in a compact advertising packet. |
-| Zephyr Shell Subsystem | Advanced system library | Used to receive serial shell commands from the PC, such as `color r`, `color g`, `color b` and `color u`. |
-| Zephyr Logging Subsystem | Debugging and monitoring library | Used to print Bluetooth status, received serial commands and transmitted colour command information. |
-| Zephyr Atomic API | Kernel synchronisation feature | Used to safely manage shared state such as Bluetooth ready status and advertising running status. |
-| Zephyr Byteorder Utilities | System utility library | Used to pack manufacturer ID and project ID into the BLE advertising payload in little-endian format. |
-| Zephyr PWM Driver | Hardware driver API | Used on the receiver/servo node to generate PWM signals for servo motor angle control. |
-| Zephyr GPIO Driver | Hardware driver API | Used for status LED output and debugging. |
-| DeviceTree / Overlay Configuration | Hardware abstraction feature | Used to configure board-specific PWM and GPIO pins for the XIAO BLE nRF52840. |
-| Zephyr Watchdog Driver | Reliability library / driver | Used on the XIAO BLE transmitter node. The watchdog has a 4-second timeout and can reset the board if the firmware becomes unresponsive. |
-| Zephyr Kernel Thread | Advanced kernel feature | A dedicated watchdog feed thread is created using `K_THREAD_DEFINE()` and feeds the watchdog every 1 second. |
-| `k_msleep()` | Kernel timing API | Used by the watchdog feed thread to sleep between feed operations. |
-
-### Justification
-
-The project uses a lightweight command protocol, where the final colour decision is represented by a single command value:
-
-| Command | Meaning |
-|---|---|
-| `R` | Red object |
-| `G` | Green object |
-| `B` | Blue object |
-| `U` | Unknown / reject |
-
-Because the transmitted data is only a small colour command, using `nano-pb` or a complex packet format would add unnecessary overhead. BLE advertising manufacturer data is sufficient for this project because it provides a simple, low-latency and low-overhead method for broadcasting short commands.
-
-The advanced Zephyr components used in this project are therefore focused on real-time embedded communication and control: Bluetooth advertising, shell command handling, logging, atomic state management, PWM servo control, GPIO debugging and DeviceTree-based hardware configuration.
-
----
-## 17. Project Documentation and Git Commits
+## 16. Project Documentation and Git Commits
 
 This section documents how to reproduce, run and verify the Yellow-Titan camera-based object sorting system. It includes the repository structure, software requirements, installation steps, demo procedure, testing evidence and Git commit progress.
 
@@ -702,7 +666,7 @@ The purpose of this section is to ensure that another user can understand the pr
 
 ---
 
-### 17.1 Repository Structure
+### 16.1 Repository Structure
 
 The project repository is organised into separate folders for the ESP32-CAM firmware, PC vision program, XIAO BLE transmitter firmware, XIAO BLE receiver/servo firmware and documentation.
 
@@ -751,7 +715,7 @@ If the actual repository folder names are different, the folder names in this se
 
 ---
 
-### 17.2 Software and Hardware Requirements
+### 16.2 Software and Hardware Requirements
 
 #### Hardware
 
@@ -787,7 +751,7 @@ pip install opencv-python numpy pyserial
 
 ---
 
-### 17.3 System Communication Summary
+### 16.3 System Communication Summary
 
 The implemented communication pipeline is:
 
@@ -809,7 +773,7 @@ This design was selected because the transmitted message is very small. A single
 
 ---
 
-### 17.4 Installation and Setup Instructions
+### 16.4 Installation and Setup Instructions
 
 #### Step 1: Flash the ESP32-CAM Firmware
 
@@ -944,7 +908,7 @@ Servo mapping should be calibrated based on the final mechanical structure.
 
 ---
 
-### 17.5 Full Demo Procedure
+### 16.5 Full Demo Procedure
 
 The final integrated demo should be performed in the following order:
 
@@ -993,7 +957,7 @@ Object placed
 
 ---
 
-### 17.6 Debugging and Manual Test Instructions
+### 16.6 Debugging and Manual Test Instructions
 
 #### ESP32-CAM Debugging
 
@@ -1036,7 +1000,7 @@ During full integration, the serial port is opened by the Python program. Theref
 
 ---
 
-### 17.7 Testing Evidence
+### 16.7 Testing Evidence
 
 The following test cases are used to verify the main project functions.
 
@@ -1073,7 +1037,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### 17.8 KPI Evaluation
+### 16.8 KPI Evaluation
 
 | KPI | Success Criteria | Evidence / Verification Method |
 |---|---|---|
@@ -1088,7 +1052,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### 17.9 Git Commit Progress
+### 16.9 Git Commit Progress
 
 The Git commit history is used to show progressive development rather than a one-time final upload. The repository should contain meaningful commit messages from both team members where possible.
 
@@ -1123,7 +1087,7 @@ Update poster figures and workflow diagram
 
 ---
 
-### 17.10 Progress Evidence
+### 16.10 Progress Evidence
 
 The project wiki is updated progressively to show development progress. Evidence includes:
 
@@ -1153,7 +1117,7 @@ docs/test_results.md
 
 ---
 
-### 17.11 Generative AI Tool Usage Acknowledgement
+### 16.11 Generative AI Tool Usage Acknowledgement
 
 Generative AI was used to support idea generation, wording refinement, explanation of code structure, diagram planning and documentation drafting. The final implementation, testing, integration and project decisions were completed and verified by the team members.
 
@@ -1165,7 +1129,7 @@ OpenAI ChatGPT was used for idea generation, code explanation, documentation wor
 
 ---
 
-### 17.12 Final Documentation Checklist
+### 16.12 Final Documentation Checklist
 
 Before final submission, the repository and wiki should include:
 
