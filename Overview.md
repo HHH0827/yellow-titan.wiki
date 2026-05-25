@@ -848,12 +848,12 @@ Yellow-Titan/
 │   └── test_results.md
 ├── src/
 │   └── main.c
-|
+│
 ├── pc_dashboard/
 │   ├── dashboard.html
 │   ├── requirement.txt
 │   └── serial_dashboard.py
-|
+│
 ├── app.overlay
 ├── prj.conf
 ├── CMakeLists.txt
