@@ -1247,11 +1247,11 @@ If final testing results are available, the following table should be completed.
 
 | Object Colour | Correct Trials | Total Trials | Accuracy |
 |---|---:|---:|---:|
-| Red |  | 10 |  |
-| Green |  | 10 |  |
-| Blue |  | 10 |  |
-| Unknown |  | 10 |  |
-| Overall |  | 40 |  |
+| Red | 7 | 10 | 70% |
+| Green | 9 | 10 | 90% |
+| Blue | 9 | 10 | 90% |
+| Unknown | 10 | 10 | 100% |
+| Overall | 35 | 40 | 87.5% |
 
 Example target:
 
