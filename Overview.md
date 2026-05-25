@@ -869,6 +869,11 @@ Yellow-Titan/
 | `zephyr_rx_servo/` | Contains the XIAO BLE receiver and servo control firmware. It scans BLE advertising packets and controls the servo motor using PWM. |
 | `docs/` | Contains diagrams, photos, screenshots and testing evidence. |
 | `README.md` | Provides the main project setup and usage instructions. |
+| `src/main.c` | Main Zephyr receiver firmware. It handles BLE scanning, colour command decoding, servo PWM control, object counting, NVS flash storage, watchdog feeding, message queue processing and low-power sleep logic. |
+| `pc_dashboard/` | PC-side dashboard used for real-time monitoring and visualisation, including system status, object counts, BLE / serial information and event logs. |
+| `app.overlay` | DeviceTree overlay file used to configure board-specific hardware resources such as PWM output, LEDs and other peripherals. |
+| `prj.conf` | Zephyr project configuration file. It enables required modules such as Bluetooth, logging, PWM, watchdog, flash storage and NVS. |
+| `CMakeLists.txt` | Zephyr build configuration file. It defines the project and includes the source files for compilation. |
 
 If the actual repository folder names are different, the folder names in this section should be updated to match the final repository structure.
 
