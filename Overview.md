@@ -820,21 +820,21 @@ The project repository is organised into separate folders for the ESP32-CAM firm
 
 ```text
 Yellow-Titan/
-├── esp32-cam/
+├── ESP32_CameraWebServer/
 │   ├── CameraWebServer.ino
 │   └── board_config.h
 │
-├── pc/
+├── Camera to PC/
 │   ├── esp32_color_detect.py
 │   └── kalman_filter.py
 │
-├── zephyr_tx/
+├── Xiao_BLE_TX/
 │   ├── src/
 │   │   └── main.c
 │   ├── prj.conf
 │   └── boards/
 │
-├── zephyr_rx_servo/
+├── Xiao_BLE_RX/
 │   ├── src/
 │   │   └── main.c
 │   ├── prj.conf
@@ -846,8 +846,6 @@ Yellow-Titan/
 │   ├── wiring_diagram.png
 │   ├── prototype_photo.jpg
 │   └── test_results.md
-├── src/
-│   └── main.c
 │
 ├── pc_dashboard/
 │   ├── dashboard.html
@@ -855,6 +853,7 @@ Yellow-Titan/
 │   └── serial_dashboard.py
 │
 ├── app.overlay
+├── LIBRARIES.md
 ├── prj.conf
 ├── CMakeLists.txt
 └── README.md
@@ -863,13 +862,13 @@ Yellow-Titan/
 
 | Folder / File | Purpose |
 |---|---|
-| `esp32-cam/` | Contains the ESP32-CAM CameraWebServer firmware. The ESP32-CAM provides the HTTP `/capture` endpoint for image acquisition. |
-| `pc/` | Contains the Python OpenCV colour detection program and the scalar Kalman Filter module. |
+| `ESP32_CameraWebServer/` | Contains the ESP32-CAM CameraWebServer firmware. The ESP32-CAM provides the HTTP `/capture` endpoint for image acquisition. |
+| `Camera to PC/` | Contains the Python OpenCV colour detection program and the scalar Kalman Filter module. |
 | `zephyr_tx/` | Contains the XIAO BLE transmitter firmware. It receives serial shell commands from the PC and broadcasts colour commands through BLE advertising. |
-| `zephyr_rx_servo/` | Contains the XIAO BLE receiver and servo control firmware. It scans BLE advertising packets and controls the servo motor using PWM. |
+| `Xiao_BLE_TX/` | Contains the XIAO BLE receiver and servo control firmware. It scans BLE advertising packets and controls the servo motor using PWM. |
 | `docs/` | Contains diagrams, photos, screenshots and testing evidence. |
 | `README.md` | Provides the main project setup and usage instructions. |
-| `src/main.c` | Main Zephyr receiver firmware. It handles BLE scanning, colour command decoding, servo PWM control, object counting, NVS flash storage, watchdog feeding, message queue processing and low-power sleep logic. |
+| `Xiao_BLE_RX` | Main Zephyr receiver firmware. It handles BLE scanning, colour command decoding, servo PWM control, object counting, NVS flash storage, watchdog feeding, message queue processing and low-power sleep logic. |
 | `pc_dashboard/` | PC-side dashboard used for real-time monitoring and visualisation, including system status, object counts, BLE / serial information and event logs. |
 | `app.overlay` | DeviceTree overlay file used to configure board-specific hardware resources such as PWM output, LEDs and other peripherals. |
 | `prj.conf` | Zephyr project configuration file. It enables required modules such as Bluetooth, logging, PWM, watchdog, flash storage and NVS. |
@@ -890,7 +889,6 @@ If the actual repository folder names are different, the folder names in this se
 | XIAO BLE nRF52840 Transmitter | Receives serial shell commands from the PC and broadcasts colour commands using BLE advertising. |
 | XIAO BLE nRF52840 Receiver / Servo Node | Receives BLE advertising packets and controls the servo motor. |
 | Servo Motor | Sorting actuator. Rotates to different angles according to the detected colour. |
-| External 5V Power Supply | Provides stable power for the servo motor. |
 | Jumper Wires | Used for servo PWM, VCC and GND wiring. |
 | Coloured Objects | Red, green and blue test objects for sorting. |
 
