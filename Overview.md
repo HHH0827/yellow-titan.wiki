@@ -154,7 +154,9 @@ The main actuator is the servo motor connected to the receiver/servo node. The r
 
 The XIAO BLE nRF52840 nodes in this project run Zephyr RTOS. Zephyr is used for Bluetooth communication, serial command handling, real-time actuator control, debugging and reliability protection.
 
-This project does not use `nano-pb`, file systems or memory paging because the transmitted command payload is very small. The final colour decision is represented by a single command character: `R`, `G`, `B` or `U`. Therefore, using complex message serialisation or advanced memory management would add unnecessary overhead. Instead, the project uses Zephyr features that are more suitable for lightweight embedded communication and real-time control.
+This project uses several Zephyr RTOS features to improve communication, reliability, data persistence and embedded resource usage. In the final receiver/servo firmware, NVS flash storage is used to store sorting statistics persistently, including the red, green, blue, unknown and total object counts. This means the counting result is not lost immediately after a reset or power cycle.
+
+The project does not use `nano-pb` or memory paging because the transmitted command payload is very small. The final colour decision is represented by a single command character: `R`, `G`, `B` or `U`. Instead of using complex message serialisation or large dynamic data structures, the firmware uses a compact BLE manufacturer-data payload, fixed-size counters, a small message queue and conditional hardware initialisation to keep the embedded implementation lightweight.
 
 ---
 
@@ -175,6 +177,13 @@ This project does not use `nano-pb`, file systems or memory paging because the t
 | Zephyr GPIO Driver | Hardware driver API | Used for status LEDs and debugging. |
 | DeviceTree / Overlay Configuration | Hardware abstraction feature | Configures board-specific PWM and GPIO pins for the XIAO BLE nRF52840. |
 | Zephyr Byteorder Utilities | System utility library | Packs manufacturer ID and project ID into the BLE advertising payload in little-endian format. |
+| NVS Flash Storage | File System | Used on the receiver node to store red, green, blue, unknown and total sorting counts in flash memory. This allows the object statistics to remain available after reset or power loss. |
+| Flash Map / Flash Device API | Storage Driver | Used to access the selected flash device for NVS storage. The firmware configures the flash offset, sector size and sector count before mounting NVS. |
+| Message Queue | Kernel | Used to pass the received colour command from the BLE scan callback to the motor control thread. This keeps BLE packet processing short and separates communication from actuator control. |
+| Compact BLE Manufacturer Data Payload | Memory Optimisation | Uses a small payload containing manufacturer ID, project ID, command type, colour and sequence number instead of long strings or complex serialisation. This reduces memory and processing overhead. |
+| Fixed-size Data Structures | Memory Optimisation | Uses simple data types such as `char`, `uint8_t` and `uint32_t` for colour commands, sequence numbers and object counters. This avoids dynamic memory allocation and keeps RAM usage predictable. |
+| Passive BLE Scanning | Low Power/Bluetooth | The receiver listens for BLE advertising packets without requesting extra scan response data. This reduces unnecessary BLE communication overhead. |
+| Scan Interval and Scan Window Configuration | Low Power/Bluetooth | The receiver does not scan continuously at full duty cycle. The configured scan interval and scan window help reduce radio activity while still detecting colour advertisements. |
 
 ---
 
@@ -463,6 +472,63 @@ Overall, these Zephyr RTOS features make the embedded firmware more structured, 
 
 ---
 
+### 6.11 NVS Flash Storage for Persistent Sorting Counts
+
+The receiver / servo node uses Zephyr NVS flash storage to save object sorting statistics. In the final firmware, the receiver maintains five counters:
+
+| Stored Value | Meaning |
+|---|---|
+| `red_count` | Number of red objects sorted |
+| `green_count` | Number of green objects sorted |
+| `blue_count` | Number of blue objects sorted |
+| `unknown_count` | Number of unknown / rejected objects |
+| `total_count` | Total number of processed objects |
+
+These counters are assigned fixed NVS IDs:
+
+```c
+#define NVS_ID_RED_COUNT     1
+#define NVS_ID_GREEN_COUNT   2
+#define NVS_ID_BLUE_COUNT    3
+#define NVS_ID_UNKNOWN_COUNT 4
+#define NVS_ID_TOTAL_COUNT   5
+
+---
+
+### 6.12 Memory Optimisation Features
+
+The firmware is designed to keep memory usage small because the XIAO BLE nRF52840 is an embedded device with limited RAM and flash resources. Several implementation choices were made to reduce unnecessary memory overhead.
+
+First, the BLE command payload is compact. Instead of sending long text strings, JSON messages or protocol-buffer messages, the system only sends a short manufacturer-data payload:
+
+| Field | Size | Purpose |
+|---|---:|---|
+| Manufacturer ID | 2 bytes | Identifies the project manufacturer data |
+| Project ID | 4 bytes | Filters packets belonging to this project |
+| Command type | 1 byte | Identifies the packet as a colour command |
+| Colour command | 1 byte | `R`, `G`, `B` or `U` |
+| Sequence number | 1 byte | Detects repeated advertising packets |
+
+This makes the BLE communication lightweight and avoids extra parsing or serialisation memory cost.
+
+Second, the receiver stores the colour command as a single `char` instead of a string. The motor control message queue also stores only one character per message:
+
+```c
+K_MSGQ_DEFINE(color_msgq, sizeof(char), COLOR_MSGQ_MAX_MSGS, 4);
+
+---
+
+### 6.13 Low Power Considerations
+
+Although this project is mainly designed for functional demonstration rather than battery-powered deployment, the firmware still includes several low-power considerations.
+
+The receiver uses passive BLE scanning:
+
+```c
+.type = BT_LE_SCAN_TYPE_PASSIVE
+
+---
+
 ## 7. Dashboard Design
 
 The PC dashboard visualises the system state in real time. It displays:
@@ -573,6 +639,10 @@ The current XIAO BLE transmitter implementation uses the following Zephyr RTOS f
 | DeviceTree overlay | Used on the servo node to configure PWM/GPIO pins |
 | Zephyr Watchdog Driver | Used on the XIAO BLE transmitter node as a reliability feature. The watchdog is configured with a 4-second timeout and fed every 1 second by a dedicated Zephyr thread. If the firmware becomes unresponsive, the watchdog can reset the nRF52840 automatically. |
 | Zephyr Kernel Thread | A dedicated watchdog feed thread is created using `K_THREAD_DEFINE()` to periodically call `wdt_feed()`. |
+| NVS Flash Storage | Used on the receiver / servo node to store object sorting counts persistently in flash. The red, green, blue, unknown and total counts can be restored after reset. |
+| Zephyr Message Queue | Used to pass colour commands from the BLE scan callback to the motor control thread. This keeps BLE packet processing short and separates communication from actuator control. |
+| Memory Optimisation | The firmware uses a compact 9-byte BLE manufacturer-data payload, single-character colour commands, fixed-size counters and a small message queue instead of dynamic memory or large data structures. |
+| Low Power Considerations | The receiver uses passive BLE scanning, a configured scan interval/window and `k_msleep()` instead of busy-waiting to reduce unnecessary CPU and radio activity. |
 
 The project does not use Bluetooth LE GATT in the current implementation because the command message is very small. BLE advertising manufacturer data is sufficient for broadcasting simple colour commands.
 
@@ -608,11 +678,11 @@ Ruiman Sun
 
 Responsible for:
 
-- XIAO BLE Zephyr PWM servo control working
-- Dashboard development
-- Object counting
-- Event logging
-- Servo action testing and system state visualisation
+- XIAO BLE receiver and servo control firmware
+- BLE colour command decoding and packet filtering
+- PWM-based servo sorting control
+- Receiver-side object counting and dashboard display
+- NVS flash storage for persistent sorting statistics
 
 ---
 
