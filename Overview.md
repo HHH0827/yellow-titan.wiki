@@ -494,6 +494,20 @@ These counters are assigned fixed NVS IDs:
 #define NVS_ID_TOTAL_COUNT   5
 ```
 
+During startup, the firmware initialises the flash device, configures the NVS offset, sector size and sector count, then mounts the NVS file system.
+
+```
+fs.flash_device = DEVICE_DT_GET(STORAGE_NODE);
+fs.offset = 0xFA000;
+fs.sector_size = NVS_SECTOR_SIZE;
+fs.sector_count = NVS_SECTOR_COUNT;
+
+ret = nvs_mount(&fs);
+```
+
+After NVS is mounted, the firmware reads the previous stored counts from flash. When a valid colour command is processed, the corresponding counter is increased and the updated values are written back to flash.
+This improves the project because the object count is no longer only stored in RAM. If the receiver board resets during testing, the previous sorting statistics can still be recovered.
+
 ---
 
 ### 6.12 Memory Optimisation Features
@@ -527,7 +541,10 @@ Although this project is mainly designed for functional demonstration rather tha
 The receiver uses passive BLE scanning:
 
 ```c
-.type = BT_LE_SCAN_TYPE_PASSIVE
+.type = BT_LE_SCAN_TYPE_PASSIVE,
+.options = 0,
+.interval = 0x00A0,
+.window = 0x0030,
 ```
 
 ---
