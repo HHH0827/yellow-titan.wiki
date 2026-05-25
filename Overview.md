@@ -846,8 +846,19 @@ Yellow-Titan/
 │   ├── wiring_diagram.png
 │   ├── prototype_photo.jpg
 │   └── test_results.md
-│
+├── src/
+│   └── main.c
+|
+├── pc_dashboard/
+│   ├── dashboard.html
+│   ├── requirement.txt
+│   └── serial_dashboard.py
+|
+├── app.overlay
+├── prj.conf
+├── CMakeLists.txt
 └── README.md
+
 ```
 
 | Folder / File | Purpose |
