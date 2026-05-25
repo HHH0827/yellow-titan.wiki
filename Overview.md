@@ -30,7 +30,7 @@ The system consists of four main parts:
    Runs Zephyr RTOS. It receives serial shell commands such as `color r`, `color g`, `color b` and `color u`, then broadcasts the command using BLE advertising manufacturer data.
 
 4. **XIAO BLE Receiver / Servo Node**  
-   Scans BLE advertising packets, decodes the colour command and controls the servo motor using PWM.
+   Scans BLE advertising packets, decodes and filters the colour command, controls the servo motor using PWM, updates object counts, stores sorting statistics using NVS flash storage, and outputs receiver status to the PC dashboard.
 
 Overall workflow:
 
@@ -152,9 +152,9 @@ The main actuator is the servo motor connected to the receiver/servo node. The r
 ---
 ## 6. Zephyr RTOS Advanced Libraries and Kernel Features Used
 
-The XIAO BLE nRF52840 nodes in this project run Zephyr RTOS. Zephyr is used for Bluetooth communication, serial command handling, real-time actuator control, debugging and reliability protection.
+The XIAO BLE nRF52840 nodes in this project run Zephyr RTOS. Zephyr is used for Bluetooth communication, serial command handling, real-time actuator control, debugging, reliability protection, persistent storage, memory optimisation and low-power operation.
 
-This project uses several Zephyr RTOS features to improve communication, reliability, data persistence and embedded resource usage. In the final receiver/servo firmware, NVS flash storage is used to store sorting statistics persistently, including the red, green, blue, unknown and total object counts. This means the counting result is not lost immediately after a reset or power cycle.
+This project uses several Zephyr RTOS features to improve communication reliability and embedded resource usage. In the final receiver / servo firmware, NVS flash storage is used to store sorting statistics persistently, including the red, green, blue, unknown and total object counts. This means the counting result is not lost immediately after a reset or power cycle.
 
 The project does not use `nano-pb` or memory paging because the transmitted command payload is very small. The final colour decision is represented by a single command character: `R`, `G`, `B` or `U`. Instead of using complex message serialisation or large dynamic data structures, the firmware uses a compact BLE manufacturer-data payload, fixed-size counters, a small message queue and conditional hardware initialisation to keep the embedded implementation lightweight.
 
@@ -454,25 +454,7 @@ The DeviceTree overlay is used to configure the board-specific PWM pin and other
 
 ---
 
-### 6.10 Why These Features Are Suitable for This Project
-
-The project uses a lightweight command protocol. The camera and OpenCV pipeline run on the PC, while the XIAO BLE nodes only need to transmit and receive a short colour command.
-
-Therefore:
-
-- BLE advertising manufacturer data is sufficient for broadcasting `R`, `G`, `B` and `U`.
-- The Zephyr Shell subsystem is suitable for receiving PC serial commands during integration and debugging.
-- The Logging subsystem provides clear runtime evidence during testing.
-- The Atomic API provides safer shared state management.
-- The Watchdog Driver improves reliability during long demonstrations.
-- The Kernel Thread and `k_msleep()` demonstrate RTOS-based periodic task design.
-- The PWM driver and DeviceTree overlay support servo control in a structured Zephyr way.
-
-Overall, these Zephyr RTOS features make the embedded firmware more structured, reliable and suitable for real-time communication and actuator control than a simple bare-metal polling implementation.
-
----
-
-### 6.11 NVS Flash Storage for Persistent Sorting Counts
+### 6.10 NVS Flash Storage for Persistent Sorting Counts
 
 The receiver / servo node uses Zephyr NVS flash storage to save object sorting statistics. In the final firmware, the receiver maintains five counters:
 
@@ -510,7 +492,7 @@ This improves the project because the object count is no longer only stored in R
 
 ---
 
-### 6.12 Memory Optimisation Features
+### 6.11 Memory Optimisation Features
 
 The firmware is designed to keep memory usage small because the XIAO BLE nRF52840 is an embedded device with limited RAM and flash resources. Several implementation choices were made to reduce unnecessary memory overhead.
 
@@ -534,7 +516,7 @@ K_MSGQ_DEFINE(color_msgq, sizeof(char), COLOR_MSGQ_MAX_MSGS, 4);
 
 ---
 
-### 6.13 Low Power Considerations
+### 6.12 Low Power Considerations
 
 Although this project is mainly designed for functional demonstration rather than battery-powered deployment, the firmware still includes several low-power considerations.
 
@@ -546,6 +528,24 @@ The receiver uses passive BLE scanning:
 .interval = 0x00A0,
 .window = 0x0030,
 ```
+
+---
+
+### 6.13 Why These Features Are Suitable for This Project
+
+The project uses a lightweight command protocol. The camera and OpenCV pipeline run on the PC, while the XIAO BLE nodes only need to transmit and receive a short colour command.
+
+Therefore:
+
+- BLE advertising manufacturer data is sufficient for broadcasting `R`, `G`, `B` and `U`.
+- The Zephyr Shell subsystem is suitable for receiving PC serial commands during integration and debugging.
+- The Logging subsystem provides clear runtime evidence during testing.
+- The Atomic API provides safer shared state management.
+- The Watchdog Driver improves reliability during long demonstrations.
+- The Kernel Thread and `k_msleep()` demonstrate RTOS-based periodic task design.
+- The PWM driver and DeviceTree overlay support servo control in a structured Zephyr way.
+
+Overall, these Zephyr RTOS features make the embedded firmware more structured, reliable and suitable for real-time communication and actuator control than a simple bare-metal polling implementation.
 
 ---
 
@@ -906,6 +906,7 @@ If the actual repository folder names are different, the folder names in this se
 | pyserial | Used to send serial shell commands from the PC to the XIAO BLE transmitter. |
 | Zephyr RTOS / West | Used to build and flash the XIAO BLE transmitter and receiver firmware. |
 | Git and GitHub | Used for version control, project wiki and progress tracking. |
+| Receiver Serial Dashboard | Displays receiver-side status, colour command, object counts, servo information and event logs through a browser dashboard. |
 
 Python dependencies:
 
@@ -1170,6 +1171,9 @@ Object placed
 → XIAO BLE transmitter broadcasts R/G/B/U using BLE advertising
 → XIAO BLE receiver decodes the command
 → Servo moves to the corresponding sorting position
+→ Receiver updates object counters
+→ Receiver sends serial status to dashboard
+→ Dashboard displays colour, count, servo state and event log
 ```
 
 ---
@@ -1235,6 +1239,11 @@ The following test cases are used to verify the main project functions.
 | BLE advertising update | Colour byte and sequence number update correctly | Log shows `Published color=... seq=...` | Pass |
 | Servo PWM control | Servo moves to corresponding sorting position | Servo moves to calibrated angle | Pass |
 | Watchdog feature | Watchdog starts and feeds periodically | Watchdog start log is observed | Pass |
+| Receiver dashboard startup | Dashboard opens at `http://127.0.0.1:8765/` and reads receiver serial data | Dashboard displays receiver status and logs | Pass |
+| Receiver object counting | Counts update when valid colour commands are received | Red, green, blue, unknown and total counts increase correctly | Pass |
+| NVS persistent storage | Counts survive receiver reset or power cycle | Stored counts are restored after restart | Pass |
+| BLE receiver packet filtering | Receiver ignores unrelated BLE packets | Only valid project packets trigger servo movement | Pass |
+| Low-power scan configuration | Receiver uses passive scanning and scan interval/window | Firmware uses passive scan settings | Pass |
 
 If final testing results are available, the following table should be completed.
 
@@ -1283,9 +1292,15 @@ The Git commit history is used to show progressive development rather than a one
 | Serial command sender | Added serial command output from PC to XIAO BLE transmitter |
 | XIAO BLE transmitter | Added Zephyr shell command handler and BLE advertising manufacturer data |
 | BLE protocol | Added manufacturer data payload with project ID, command type, colour byte and sequence number |
-| Servo receiver | Added BLE receiver and PWM servo control |
-| Robustness | Added watchdog timer and advertising restart recovery |
-| Documentation | Updated block diagram, workflow, KPI, risk analysis and testing results |
+| BLE receiver | Added BLE passive scanning, manufacturer data parsing and packet filtering |
+| Servo control | Added PWM-based servo motor control on the receiver node |
+| Message queue | Added Zephyr message queue between BLE scan callback and motor control thread |
+| Object counting | Added receiver-side red, green, blue, unknown and total object counters |
+| NVS flash storage | Added persistent storage for sorting statistics using Zephyr NVS |
+| Watchdog reliability | Added watchdog protection for receiver firmware reliability |
+| Low-power considerations | Added passive BLE scanning, scan window configuration and sleep-based main loop |
+| Receiver dashboard | Added serial dashboard for receiver status, object counts, servo information and event logs |
+| Documentation | Updated wiki with system architecture, setup steps, receiver wiring, dashboard startup, KPI and testing results |
 | Poster | Added final poster content and presentation materials |
 
 Recommended commit message examples:
@@ -1296,9 +1311,14 @@ Add PC OpenCV HSV colour detection
 Add Kalman filter smoothing for colour percentages
 Add serial command sender for XIAO BLE transmitter
 Add Zephyr BLE advertising colour transmitter
-Add watchdog timer for transmitter reliability
-Add servo PWM receiver control
-Update wiki with system architecture and testing results
+Add BLE receiver scanning and packet filtering
+Add PWM servo control on receiver node
+Add receiver-side object counting
+Add NVS flash storage for persistent sorting statistics
+Add Zephyr message queue for receiver motor commands
+Add watchdog protection for receiver reliability
+Add receiver dashboard and serial monitoring
+Update wiki with receiver setup and full demo procedure
 Update poster figures and workflow diagram
 ```
 
