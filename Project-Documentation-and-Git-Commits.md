@@ -6,7 +6,7 @@ The purpose of this section is to ensure that another user can understand the pr
 
 ---
 
-### Repository Structure
+### 1. Repository Structure
 
 The project repository is organised into separate folders for the ESP32-CAM firmware, PC vision program, XIAO BLE transmitter firmware, XIAO BLE receiver/servo firmware and documentation.
 
@@ -70,7 +70,7 @@ If the actual repository folder names are different, the folder names in this se
 
 ---
 
-### Software and Hardware Requirements
+### 2. Software and Hardware Requirements
 
 #### Hardware
 
@@ -106,7 +106,7 @@ pip install opencv-python numpy pyserial
 
 ---
 
-### System Communication Summary
+### 3. System Communication Summary
 
 The implemented communication pipeline is:
 
@@ -128,7 +128,7 @@ This design was selected because the transmitted message is very small. A single
 
 ---
 
-### Installation and Setup Instructions
+### 4. Installation and Setup Instructions
 
 #### Step 1: Flash the ESP32-CAM Firmware
 
@@ -260,7 +260,7 @@ The servo signal wire is connected to D1 because the receiver firmware uses this
 
 ---
 
-### Full Demo Procedure
+### 5. Full Demo Procedure
 
 The final integrated demo should be performed in the following order:
 
@@ -368,7 +368,7 @@ Object placed
 
 ---
 
-### Debugging and Manual Test Instructions
+###6. Debugging and Manual Test Instructions
 
 #### ESP32-CAM Debugging
 
@@ -411,7 +411,7 @@ During full integration, the serial port is opened by the Python program. Theref
 
 ---
 
-### Testing Evidence
+### 7. Testing Evidence
 
 The following test cases are used to verify the main project functions.
 
@@ -453,7 +453,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### KPI Evaluation
+### 8. KPI Evaluation
 
 | KPI | Success Criteria | Evidence / Verification Method |
 |---|---|---|
@@ -468,7 +468,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### Git Commit Progress
+### 9. Git Commit Progress
 
 The Git commit history is used to show progressive development rather than a one-time final upload. The repository should contain meaningful commit messages from both team members where possible.
 
@@ -514,7 +514,7 @@ Update poster figures and workflow diagram
 
 ---
 
-### Progress Evidence
+### 10. Progress Evidence
 
 The project wiki is updated progressively to show development progress. Evidence includes:
 
@@ -544,7 +544,7 @@ docs/test_results.md
 
 ---
 
-### Generative AI Tool Usage Acknowledgement
+### 11. Generative AI Tool Usage Acknowledgement
 
 Generative AI was used to support idea generation, wording refinement, explanation of code structure, diagram planning and documentation drafting. The final implementation, testing, integration and project decisions were completed and verified by the team members.
 
@@ -556,7 +556,7 @@ OpenAI ChatGPT was used for idea generation, code explanation, documentation wor
 
 ---
 
-### Final Documentation Checklist
+### 12. Final Documentation Checklist
 
 Before final submission, the repository and wiki should include:
 
