@@ -806,3 +806,12 @@ Another future improvement is to add a receiver-side command timeout. If the rec
 
 ---
 
+## 16. Other Marking Items
+
+- Innovation / Creativity: Camera-based automatic colour sorting with ESP32-CAM, OpenCV, Kalman filtering and BLE advertising.
+- Props: Physical sorting gate, servo motor and coloured test objects are used for the live demonstration.
+- USB Interfacing: The PC sends serial shell commands to the XIAO BLE transmitter through USB CDC serial.
+- Deployment Consideration: XIAO BLE firmware is built with Zephyr/west and flashed as UF2 firmware.
+
+---
+
