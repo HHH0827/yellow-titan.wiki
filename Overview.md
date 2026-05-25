@@ -632,14 +632,72 @@ Responsible for:
 | Week 13 | Final integration, poster, wiki update and final demo testing | All |
 
 ---
+## 14. Reliability and Robustness
 
-## 14. Reliability and Robustness 
+This project includes both reliability mechanisms and robustness mechanisms. Reliability focuses on keeping the embedded node recoverable during long demonstrations, while robustness focuses on handling noisy measurements, invalid commands and unstable communication conditions.
 
-The XIAO BLE transmitter firmware includes a hardware watchdog timer using the Zephyr watchdog driver. The watchdog is configured with a 4-second timeout and is fed every 1 second by a dedicated Zephyr thread. If the firmware becomes stuck and the watchdog is no longer fed, the nRF52840 will automatically reset, allowing the BLE transmitter to recover instead of remaining permanently blocked.
+### 14.1 Reliability Mechanisms
 
-The BLE advertising update function also includes a recovery mechanism. If updating the advertising payload fails, the firmware stops advertising and restarts it before publishing the next colour command. This improves robustness during long demonstrations where repeated colour commands are transmitted.
+#### Hardware Watchdog
 
-Additional reliability features include serial command validation, unknown-colour fallback, Kalman-filtered colour confidence on the PC side, and threshold-based decision logic to reduce unstable colour classification.
+The XIAO BLE transmitter firmware includes a hardware watchdog timer using the Zephyr Watchdog Driver. The watchdog is configured with a 4-second timeout and is fed every 1 second by a dedicated Zephyr kernel thread.
+
+If the transmitter firmware becomes stuck and the watchdog is no longer fed within the timeout window, the nRF52840 can automatically reset. This prevents the transmitter node from remaining permanently blocked during the demo.
+
+| Watchdog Parameter | Value | Purpose |
+|---|---:|---|
+| Watchdog timeout | 4000 ms | Reset the node if the watchdog is not fed in time |
+| Feed interval | 1000 ms | Feed the watchdog periodically during normal operation |
+| Reset mode | Reset SoC | Recover the embedded node from firmware lock-up |
+
+#### BLE Advertising Recovery
+
+The BLE advertising update function includes a recovery mechanism. If updating the advertising payload fails, the firmware stops advertising and restarts it before continuing.
+
+This improves reliability when repeated colour commands are transmitted during a long demonstration.
+
+---
+
+### 14.2 Robustness Mechanisms
+
+#### Kalman Filter Smoothing
+
+The raw red, green and blue colour percentages can fluctuate because of lighting changes, reflections and camera noise. The PC program applies one scalar Kalman Filter to each colour percentage to reduce frame-to-frame flicker.
+
+This makes the final colour decision more stable than using raw percentages directly.
+
+#### Threshold-Based Classification
+
+The colour decision is only accepted if the largest filtered colour percentage is above the selected threshold. This reduces false positives caused by small background regions or weak colour noise.
+
+If no colour is above the threshold, the system outputs `unknown`.
+
+#### Unknown-Colour Fallback
+
+The `unknown` result is used as a safe fallback when the system is not confident about the object colour. This prevents the system from forcing an incorrect red, green or blue sorting action.
+
+#### Serial Command Validation
+
+The XIAO BLE transmitter only accepts valid colour commands: `r`, `g`, `b` and `u`. Invalid inputs are rejected by the shell command handler. This prevents unexpected serial input from corrupting the BLE command payload.
+
+#### Serial Send Rate Limiting
+
+The PC program does not send a serial command on every frame. It sends a command only when the colour decision changes or when the send interval has passed. This reduces unnecessary serial traffic and avoids repeatedly triggering the receiver.
+
+---
+
+### 14.3 Limitations and Future Improvements
+
+The current watchdog mainly protects against system-level firmware hangs. Since the watchdog is fed by a dedicated thread, it may not detect all application-level failures. For example, if BLE advertising fails but the watchdog thread is still running, the watchdog may still be fed.
+
+A future improvement is to feed the watchdog only when critical health checks pass, such as:
+
+- Bluetooth is ready;
+- BLE advertising is running;
+- valid colour commands are being processed;
+- the receiver has recently received a valid sequence number.
+
+Another future improvement is to add a receiver-side command timeout. If the receiver does not receive a new valid BLE command for a certain period, the servo can automatically return to a neutral or reject position. This would prevent stale colour commands from causing incorrect sorting actions.
 
 ---
 
