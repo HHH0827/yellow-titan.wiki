@@ -492,6 +492,7 @@ These counters are assigned fixed NVS IDs:
 #define NVS_ID_BLUE_COUNT    3
 #define NVS_ID_UNKNOWN_COUNT 4
 #define NVS_ID_TOTAL_COUNT   5
+```
 
 ---
 
@@ -515,6 +516,7 @@ Second, the receiver stores the colour command as a single `char` instead of a s
 
 ```c
 K_MSGQ_DEFINE(color_msgq, sizeof(char), COLOR_MSGQ_MAX_MSGS, 4);
+```
 
 ---
 
@@ -526,6 +528,7 @@ The receiver uses passive BLE scanning:
 
 ```c
 .type = BT_LE_SCAN_TYPE_PASSIVE
+```
 
 ---
 
