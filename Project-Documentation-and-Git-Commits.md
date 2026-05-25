@@ -1,4 +1,3 @@
-## Project Documentation and Git Commits
 
 This section documents how to reproduce, run and verify the Yellow-Titan camera-based object sorting system. It includes the repository structure, software requirements, installation steps, demo procedure, testing evidence and Git commit progress.
 
@@ -6,7 +5,7 @@ The purpose of this section is to ensure that another user can understand the pr
 
 ---
 
-### 1. Repository Structure
+## 1. Repository Structure
 
 The project repository is organised into separate folders for the ESP32-CAM firmware, PC vision program, XIAO BLE transmitter firmware, XIAO BLE receiver/servo firmware and documentation.
 
@@ -70,9 +69,9 @@ If the actual repository folder names are different, the folder names in this se
 
 ---
 
-### 2. Software and Hardware Requirements
+## 2. Software and Hardware Requirements
 
-#### Hardware
+### Hardware
 
 | Component | Purpose |
 |---|---|
@@ -84,7 +83,7 @@ If the actual repository folder names are different, the folder names in this se
 | Jumper Wires | Used for servo PWM, VCC and GND wiring. |
 | Coloured Objects | Red, green and blue test objects for sorting. |
 
-#### Software
+### Software
 
 | Software Tool | Purpose |
 |---|---|
@@ -106,7 +105,7 @@ pip install opencv-python numpy pyserial
 
 ---
 
-### 3. System Communication Summary
+## 3. System Communication Summary
 
 The implemented communication pipeline is:
 
@@ -128,9 +127,9 @@ This design was selected because the transmitted message is very small. A single
 
 ---
 
-### 4. Installation and Setup Instructions
+## 4. Installation and Setup Instructions
 
-#### Step 1: Flash the ESP32-CAM Firmware
+### Step 1: Flash the ESP32-CAM Firmware
 
 1. Open the ESP32-CAM CameraWebServer firmware in Arduino IDE.
 2. Select the board as:
@@ -170,7 +169,7 @@ The ESP32-CAM uses the `/capture` endpoint because the PC program processes imag
 
 ---
 
-#### Step 2: Run the PC Colour Detection Program
+### Step 2: Run the PC Colour Detection Program
 
 The PC program receives JPEG frames from the ESP32-CAM, detects object colour using OpenCV HSV thresholding, applies Kalman filtering and sends the final colour command to the XIAO BLE transmitter.
 
@@ -213,7 +212,7 @@ Only one program can normally open a COM port at the same time. During the full 
 
 ---
 
-#### Step 3: Flash the XIAO BLE Transmitter Firmware
+### Step 3: Flash the XIAO BLE Transmitter Firmware
 
 1. Build the Zephyr transmitter firmware using West.
 2. Flash it to the XIAO BLE nRF52840 transmitter board.
@@ -243,7 +242,7 @@ The sequence number helps the receiver distinguish new commands from repeated ad
 
 ---
 
-#### Step 4: Flash the XIAO BLE Receiver / Servo Firmware and Start the Receiver Dashboard
+### Step 4: Flash the XIAO BLE Receiver / Servo Firmware and Start the Receiver Dashboard
 
 The XIAO BLE receiver / servo node is responsible for scanning BLE advertising packets from the transmitter, decoding the colour command, controlling the servo motor and sending receiver-side status information to the PC dashboard.
 
@@ -260,7 +259,7 @@ The servo signal wire is connected to D1 because the receiver firmware uses this
 
 ---
 
-### 5. Full Demo Procedure
+## 5. Full Demo Procedure
 
 The final integrated demo should be performed in the following order:
 
@@ -368,9 +367,9 @@ Object placed
 
 ---
 
-###6. Debugging and Manual Test Instructions
+## 6. Debugging and Manual Test Instructions
 
-#### ESP32-CAM Debugging
+### ESP32-CAM Debugging
 
 If the ESP32-CAM does not provide images:
 
@@ -382,7 +381,7 @@ If the ESP32-CAM does not provide images:
 | Python cannot read frames | ESP32-CAM IP address changed | Check Serial Monitor and update `--url` |
 | Image processing is slow | Resolution too high | Use QVGA or lower resolution |
 
-#### XIAO BLE Transmitter Manual Test
+### XIAO BLE Transmitter Manual Test
 
 The XIAO BLE transmitter can be tested manually using a serial monitor.
 
@@ -411,7 +410,7 @@ During full integration, the serial port is opened by the Python program. Theref
 
 ---
 
-### 7. Testing Evidence
+## 7. Testing Evidence
 
 The following test cases are used to verify the main project functions.
 
@@ -453,7 +452,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### 8. KPI Evaluation
+## 8. KPI Evaluation
 
 | KPI | Success Criteria | Evidence / Verification Method |
 |---|---|---|
@@ -468,7 +467,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### 9. Git Commit Progress
+## 9. Git Commit Progress
 
 The Git commit history is used to show progressive development rather than a one-time final upload. The repository should contain meaningful commit messages from both team members where possible.
 
@@ -514,7 +513,7 @@ Update poster figures and workflow diagram
 
 ---
 
-### 10. Progress Evidence
+## 10. Progress Evidence
 
 The project wiki is updated progressively to show development progress. Evidence includes:
 
@@ -544,7 +543,7 @@ docs/test_results.md
 
 ---
 
-### 11. Generative AI Tool Usage Acknowledgement
+## 11. Generative AI Tool Usage Acknowledgement
 
 Generative AI was used to support idea generation, wording refinement, explanation of code structure, diagram planning and documentation drafting. The final implementation, testing, integration and project decisions were completed and verified by the team members.
 
@@ -556,7 +555,7 @@ OpenAI ChatGPT was used for idea generation, code explanation, documentation wor
 
 ---
 
-### 12. Final Documentation Checklist
+## 12. Final Documentation Checklist
 
 Before final submission, the repository and wiki should include:
 
