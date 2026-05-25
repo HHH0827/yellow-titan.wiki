@@ -1052,23 +1052,20 @@ The sequence number helps the receiver distinguish new commands from repeated ad
 
 ---
 
-#### Step 4: Flash the XIAO BLE Receiver / Servo Firmware
+#### Step 4: Flash the XIAO BLE Receiver / Servo Firmware and Start the Receiver Dashboard
 
-1. Build and flash the receiver/servo firmware to the XIAO BLE receiver board.
-2. Connect the servo signal wire to the configured PWM pin.
-3. Connect the servo VCC wire to an external 5V power supply.
-4. Connect the servo GND, external power supply GND and XIAO BLE GND together.
-5. The receiver scans BLE advertising packets from the transmitter.
-6. When a valid colour command is received, the receiver maps the command to a servo angle.
+The XIAO BLE receiver / servo node is responsible for scanning BLE advertising packets from the transmitter, decoding the colour command, controlling the servo motor and sending receiver-side status information to the PC dashboard.
 
-Servo mapping should be calibrated based on the final mechanical structure.
+Before running the receiver firmware, connect the servo motor to the XIAO BLE receiver board as follows:
 
-| Command | Meaning | Servo Action |
+| Servo Wire | Connected To | Purpose |
 |---|---|---|
-| `R` | Red object | Move to red bin position |
-| `G` | Green object | Move to green bin position |
-| `B` | Blue object | Move to blue bin position |
-| `U` | Unknown / reject | Move to neutral or reject position |
+| GND | XIAO BLE receiver GND | Provides a common ground reference for the servo and receiver board. |
+| VCC | XIAO BLE receiver +5V | Provides power to the servo motor. |
+| Signal | XIAO BLE receiver D1 | Receives the PWM control signal from the receiver firmware. |
+
+The servo signal wire is connected to D1 because the receiver firmware uses this pin as the PWM output for servo angle control. The servo and receiver board must share the same ground so that the PWM signal has a correct reference voltage.
+
 
 ---
 
@@ -1099,11 +1096,67 @@ python esp32_color_detect.py --url http://<ESP32_IP>/capture --threshold 15 --se
 ```
 
 8. Connect and power the XIAO BLE receiver / servo node.
+
+The servo motor should be connected to the receiver board before testing:
+
+| Servo Wire | Connected To | Purpose |
+|---|---|---|
+| GND | XIAO BLE receiver GND | Common ground reference between the servo and receiver board |
+| VCC | XIAO BLE receiver +5V | Provides power to the servo motor |
+| Signal | XIAO BLE receiver D1 | Receives the PWM control signal from the receiver firmware |
+
+The XIAO BLE receiver board should also be connected to the receiver-side PC using a USB cable. After the receiver firmware has been flashed, start the receiver dashboard from the terminal.
+
+First, close any existing `screen` session that may still be using the serial port:
+
+```bash
+pkill screen
+```
+
+Go to the final project folder:
+
+```
+cd /Users/sunruimandepc/csse4011/firmware/finalproject
+```
+Check the available USB serial devices:
+
+```
+ls /dev/cu.usbmodem*
+```
+
+For the current receiver setup, the serial port is:
+
+```
+/dev/cu.usbmodem14101
+```
+
+Start the receiver dashboard:
+
+```
+python3 pc_dashboard/serial_dashboard.py --serial-port /dev/cu.usbmodem14101
+```
+
+If the dashboard starts successfully, the terminal should show:
+
+```
+Dashboard: http://127.0.0.1:8765/
+Reading serial: /dev/cu.usbmodem14101 @ 115200
+```
+
+Copy the dashboard URL into a browser:
+
+```
+http://127.0.0.1:8765/
+```
+
+The dashboard should then display the receiver-side status, including received colour commands, object counts, servo-related information, BLE / serial status and event logs.
+
 9. Place a red, green or blue object in front of the ESP32-CAM.
 10. Check that the OpenCV window displays the correct colour.
 11. Check that the Python terminal prints the decision and serial command status.
 12. Check that the servo rotates to the corresponding sorting position.
-13. Repeat the test for red, green, blue and unknown objects.
+13. Check that the receiver dashboard updates the received colour, object count and event log.
+14. Repeat the test for red, green, blue and unknown objects.
 
 Expected full workflow:
 
