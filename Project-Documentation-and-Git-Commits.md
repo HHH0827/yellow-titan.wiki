@@ -468,7 +468,7 @@ Overall classification and sorting accuracy should be at least 80% under control
 
 ---
 
-### 16.9 Git Commit Progress
+### Git Commit Progress
 
 The Git commit history is used to show progressive development rather than a one-time final upload. The repository should contain meaningful commit messages from both team members where possible.
 
@@ -556,7 +556,7 @@ OpenAI ChatGPT was used for idea generation, code explanation, documentation wor
 
 ---
 
-### 16.12 Final Documentation Checklist
+### Final Documentation Checklist
 
 Before final submission, the repository and wiki should include:
 
